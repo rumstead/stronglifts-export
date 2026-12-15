@@ -135,7 +135,7 @@ def _print_next_workout(connection: sqlite3.Connection, args: argparse.Namespace
     analyses = analyze_all(connection, load_config(args.config), as_of)
     plans, predicted = plan_workouts(connection, analyses, as_of)
     if not plans:
-        print("No workouts in the last 60 days.")
+        print("No routine workouts in the last 60 days.")
         return 1
     wanted = args.workout or predicted or plans[0].name
     plan = next((p for p in plans if p.name.lower() == wanted.lower()), None)

@@ -103,7 +103,7 @@ python3 -m lifting_data.cli --db data/lifts.db plot --exercise "Bench Press" --s
 
 `plot-all` builds a phone-friendly dashboard with four tabs:
 
-- **Next** — for each workout (Upper One, Lower Two, …), the recommended weight × reps for every exercise, with the reason. The workout that usually follows your last one is marked "up next".
+- **Next** — for each workout (Upper One, Lower Two, …), the recommended weight × reps for every exercise, with the reason. The workout that followed your last one the previous time is marked "up next". Workouts with Hevy's default names ("Morning workout ☀️") are not plans and are left out.
 - **Progress** — every exercise trained in the last 60 days, with a 12-week trend line, 4- and 12-week change, and a status: Progressing, Holding, Stalled, Regressing, or Returning. Problems are listed first; older exercises are under "Archived".
 - **Exercise** — estimated 1RM trend with PRs, total reps at the working weight (shows rep gains at a fixed weight), rep records (best weight for 1+/3+/5+/8+/10+/12+ reps), and recent sessions with RPE.
 - **Volume** — hard sets per muscle per week compared with an approximate productive range.

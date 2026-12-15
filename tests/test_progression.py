@@ -21,6 +21,7 @@ from lifting_data.progression import (
     infer_rep_range,
     load_config,
     muscle_for,
+    AD_HOC_WORKOUT,
     plan_workouts,
     post_increase_targets,
     reps_lost_per_10pct,
@@ -331,6 +332,50 @@ def test_plan_follows_rotation_and_exercise_order(tmp_path: Path) -> None:
     assert '"next_workout": "Lower"' in html
     assert "Weekly sets per muscle" in html
     assert not re.search(r"\bRP\b", html)  # describe the numbers, not a brand
+
+
+def _rotation_db(tmp_path: Path, days: list[tuple[str, str]]):
+    rows = []
+    for title, when in days:
+        rows += [_hevy_row(title, when, f"{title} Press", i, 100, 10, "9") for i in range(3)]
+    csv_path = tmp_path / "hevy.csv"
+    csv_path.write_text(HEVY_HEADER + "".join(rows), encoding="utf-8")
+    connection = connect(str(tmp_path / "lifts.db"))
+    init_db(connection)
+    ingest_csv(connection, str(csv_path))
+    return connection
+
+
+def test_up_next_follows_the_current_order_not_the_old_one(tmp_path: Path) -> None:
+    order = ["Lower One", "Upper Two", "Lower Two", "Upper One"] * 3 + ["Lower One", "Upper One", "Lower Two", "Upper Two"] * 2 + ["Lower One"]
+    start = date(2026, 10, 17)
+    days = [(title, f"{start + timedelta(days=i * 2):%d %b %Y}, 07:00") for i, title in enumerate(order)]
+    connection = _rotation_db(tmp_path, days)
+    as_of = date(2026, 12, 15)
+    _, next_name = plan_workouts(connection, analyze_all(connection, as_of=as_of), as_of)
+    assert next_name == "Upper One"
+
+
+def test_ad_hoc_workouts_are_not_plans(tmp_path: Path) -> None:
+    days = [
+        ("Upper", "1 Oct 2026, 07:00"),
+        ("Lower", "3 Oct 2026, 07:00"),
+        ("Upper", "6 Oct 2026, 07:00"),
+        ("Morning workout ☀️", "7 Oct 2026, 07:00"),
+        ("Lower", "8 Oct 2026, 07:00"),
+        ("Afternoon workout 💪", "9 Oct 2026, 14:00"),
+        ("Upper", "10 Oct 2026, 07:00"),
+    ]
+    connection = _rotation_db(tmp_path, days)
+    as_of = date(2026, 10, 11)
+    plans, next_name = plan_workouts(connection, analyze_all(connection, as_of=as_of), as_of)
+    assert [p.name for p in plans] == ["Lower", "Upper"]
+    assert next_name == "Lower"
+
+
+@pytest.mark.parametrize("name", ["Morning workout A", "Evening Workout: Legs", "Upper One"])
+def test_routine_names_are_not_ad_hoc(name: str) -> None:
+    assert not AD_HOC_WORKOUT.match(name)
 
 
 # ---- regressions from code review ----
