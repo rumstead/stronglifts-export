@@ -9,6 +9,7 @@ weekly set volume per muscle).
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 import tomllib
 from collections import Counter, defaultdict
@@ -31,6 +32,8 @@ HIGH_BRACKETS = (5, 8, 10, 12, 15, 20)
 MAX_RANGE_WIDTH = 6
 
 ACTIVE_WINDOW_DAYS = 60
+# Hevy's name for a workout started without a routine, such as "Morning workout ☀️".
+AD_HOC_WORKOUT = re.compile(r"^(morning|afternoon|evening|night) workout\W*$", re.IGNORECASE)
 REP_RANGE_LOOKBACK_DAYS = 365
 MAX_UP_EVENT_GAP_DAYS = 21
 
@@ -951,6 +954,9 @@ def plan_workouts(
     Exercise order follows the export's row order (Hevy numbers sets per exercise,
     so set_order cannot order exercises within a workout).
 
+    Ad-hoc workouts (Hevy's default time-of-day names) are not plans and do not
+    count toward the rotation.
+
     Returns the plans and the workout predicted to come next in the rotation.
     """
     cutoff = (as_of - timedelta(days=ACTIVE_WINDOW_DAYS)).isoformat()
@@ -966,7 +972,7 @@ def plan_workouts(
     ).fetchall()
     sessions: dict[tuple[str, str], list[str]] = defaultdict(list)
     for row in rows:
-        if row["exercise_name"] in analyses:
+        if row["exercise_name"] in analyses and not AD_HOC_WORKOUT.match(row["workout_name"]):
             sessions[(row["workout_date"], row["workout_name"])].append(row["exercise_name"])
     ordered = sorted(sessions)
     latest: dict[str, tuple[str, list[str]]] = {}
@@ -982,9 +988,10 @@ def plan_workouts(
     sequence = [t for i, t in enumerate(titles) if i == 0 or titles[i - 1] != t]
     next_name: str | None = None
     if sequence:
-        successors = Counter(b for a, b in zip(sequence, sequence[1:]) if a == sequence[-1])
+        # What followed the latest workout last time, so a reordered split takes effect at once.
+        successors = [b for a, b in zip(sequence, sequence[1:]) if a == sequence[-1]]
         if successors:
-            next_name = successors.most_common(1)[0][0]
+            next_name = successors[-1]
         else:
             # Least recently trained workout is a reasonable guess.
             next_name = min(latest.items(), key=lambda kv: kv[1][0])[0]

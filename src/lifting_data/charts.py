@@ -400,7 +400,7 @@ _PAGE_TEMPLATE = """<!DOCTYPE html>
       const pills = document.getElementById('workout-pills');
       const list = document.getElementById('next-list');
       if (!DATA.workouts.length) {
-        list.appendChild(el('div', 'empty', 'No workouts in the last 60 days.'));
+        list.appendChild(el('div', 'empty', 'No routine workouts in the last 60 days.'));
         return;
       }
       let current = DATA.next_workout || DATA.workouts[0].name;

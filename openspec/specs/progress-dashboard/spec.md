@@ -10,12 +10,18 @@ The dashboard SHALL open on a Next Workout view grouped by workout name, showing
 
 #### Scenario: Prescription visible per exercise
 - **WHEN** the user opens the dashboard
-- **THEN** each active exercise shows the prescribed weight and set count, a one-line cue, per-set targets alongside last session's reps and RPE, the target effort, and the next step
+- **THEN** each exercise in a workout plan shows the prescribed weight and set count, a one-line cue, per-set targets alongside last session's reps and RPE, the target effort, and the next step
 - **AND** a status badge appears only for Stalled, Regressing, or Returning exercises
 
 #### Scenario: Upcoming workout predicted
 - **WHEN** the dashboard is generated
-- **THEN** the workout that usually follows the most recent one is selected and marked "up next"
+- **THEN** the workout that followed the most recent one the last time it was done is selected and marked "up next"
+- **AND** when the most recent workout has no earlier session in the window, the least recently trained workout is selected
+
+#### Scenario: Ad-hoc workouts left out of the plan
+- **WHEN** a workout carries Hevy's default time-of-day name, such as "Morning workout ☀️"
+- **THEN** it is not shown as a workout on the Next view and does not count toward the rotation
+- **AND** its sets still count toward each exercise's progress
 
 ### Requirement: Progress Board
 The dashboard SHALL summarize all active exercises on one screen.
